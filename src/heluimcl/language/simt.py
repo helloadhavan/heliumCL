@@ -9,6 +9,13 @@ def get_local_id(n: int): pass
 def get_group_id(n: int): pass
 def get_global_size(n: int): pass
 
+def sin(x: float): pass
+def cos(x: float): pass
+def sqrt(x: float): pass
+def pow(x: float, y: float): pass
+def log(x: float): pass
+def exp(x: float): pass
+
 
 class SITMLanguage(OpenCL_compiler):
     """
@@ -22,6 +29,9 @@ class SITMLanguage(OpenCL_compiler):
             "get_global_id",
             "get_local_id",
             "get_group_id",
-            "get_global_size"
+            "get_global_size",
+            "sin", "cos",
+            "sqrt", "pow",
+            "log", "exp"
         )
 
