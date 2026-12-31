@@ -14,6 +14,7 @@ __all__ = [
     "CompilerError",
     "CLType",
     "TYPES",
+    "kernel",
     "TYPE_PROMOTION",
     "COMPARISON",
     "__global",
