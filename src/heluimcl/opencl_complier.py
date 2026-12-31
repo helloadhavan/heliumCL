@@ -1,4 +1,4 @@
-from .helpers import *
+from heluimcl.helpers import *
 
 class OpenCL_compiler(ast.NodeVisitor):
     def __init__(self, text, indent=0, types=None, kernel=True, return_type=None):
@@ -140,3 +140,46 @@ class OpenCL_compiler(ast.NodeVisitor):
 
         value, typ = self.visit(node.value)
         self.emit(f"return {value};")
+
+    def visit_Subscript(self, node):
+        array, typ = self.visit(node.value)
+        index, index_type = self.visit(node.slice)
+
+        if not typ.is_ptr:
+            raise CompilerError(
+                f"'{array}' is not a pointer @line {node.lineno}"
+            )
+
+        if index_type.base_type is not int or index_type.is_ptr:
+            raise CompilerError(
+                f"Index must be an integer @line {node.lineno}"
+            )
+
+        return f"{array}[{index}]", CLType(typ.base_type, is_const=typ.is_const)
+
+    def visit_Call(self, node):
+        if not isinstance(node.func, ast.Name):
+            raise CompilerError(
+                f"Unsupported function call @line {node.lineno}"
+            )
+
+        name = node.func.id
+
+        if name not in ("get_global_id", "get_local_id", "get_group_id"):
+            raise CompilerError(
+                f"Unknown function '{name}' @line {node.lineno}"
+            )
+
+        if len(node.args) != 1 or node.keywords:
+            raise CompilerError(
+                f"'{name}' expects one argument @line {node.lineno}"
+            )
+
+        arg, typ = self.visit(node.args[0])
+
+        if typ.base_type is not int or typ.is_ptr:
+            raise CompilerError(
+                f"Expected integer argument @line {node.lineno}"
+            )
+
+        return f"{name}({arg})", CLType(int)
