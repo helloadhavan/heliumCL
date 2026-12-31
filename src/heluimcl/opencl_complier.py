@@ -69,7 +69,7 @@ class OpenCL_compiler(ast.NodeVisitor):
                     f"Cannot assign scalar to pointer '{name}' @line {node.lineno}"
                 )
 
-            if target_type.base_type is int and typ.base_type is float:
+            if is_integer_type(target_type.base_type) and is_float_type(typ.base_type):
                 raise CompilerError(
                     f"Cannot assign float to int variable '{name}' @line {node.lineno}"
                 )
@@ -88,7 +88,7 @@ class OpenCL_compiler(ast.NodeVisitor):
         typ = type(node.value)
         value = node.value
 
-        if typ not in TYPES:
+        if typ is bool or typ not in TYPES:
             raise CompilerError(
                 f"Unsupported type: {typ} @line {node.lineno}"
             )
@@ -118,12 +118,18 @@ class OpenCL_compiler(ast.NodeVisitor):
         ltyp = ltyp.base_type
         rtyp = rtyp.base_type
 
-        promoted_type = TYPE_PROMOTION[ltyp, rtyp]
+        try:
+            promoted_type = TYPE_PROMOTION[ltyp, rtyp]
+        except KeyError:
+            raise CompilerError(
+                f"Unsupported operand types: {TYPES[ltyp]} {op} {TYPES[rtyp]} "
+                f"@line {node.lineno}"
+            ) from None
 
         if isinstance(node.op, ast.Div):
             promoted_type = float
 
-            if ltyp is int and rtyp is int:
+            if is_integer_type(ltyp) and is_integer_type(rtyp):
                 left = f"(float)({left})"
 
         return f"({left} {op} {right})", CLType(promoted_type)
@@ -150,7 +156,7 @@ class OpenCL_compiler(ast.NodeVisitor):
                 f"'{array}' is not a pointer @line {node.lineno}"
             )
 
-        if index_type.base_type is not int or index_type.is_ptr:
+        if not is_integer_type(index_type.base_type) or index_type.is_ptr:
             raise CompilerError(
                 f"Index must be an integer @line {node.lineno}"
             )
@@ -177,7 +183,7 @@ class OpenCL_compiler(ast.NodeVisitor):
 
         arg, typ = self.visit(node.args[0])
 
-        if typ.base_type is not int or typ.is_ptr:
+        if not is_integer_type(typ.base_type) or typ.is_ptr:
             raise CompilerError(
                 f"Expected integer argument @line {node.lineno}"
             )
