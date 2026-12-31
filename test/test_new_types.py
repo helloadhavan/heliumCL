@@ -30,21 +30,25 @@ def uint_div(a: __global[const[ct.uint]],
 
 
 src = uint_add(1, 2, 3)
+print(src)
 assert "__global const uint *a" in src
 assert "__global const uint *b" in src
 assert "__global uint *out" in src
 assert "out[0] = (a[0] + b[0]);" in src
 
 src = char_copy(1, 2)
+print(src)
 assert "__global const char *a" in src
 assert "__global char *out" in src
 
 src = uchar_copy(1, 2)
+print(src)
 assert "__global const uchar *a" in src
 assert "__global uchar *out" in src
 
 # int / int division must cast to float
 src = uint_div(1, 2)
+print(src)
 assert "(float)(a[0])" in src
 
 # char/uchar widen to int, signed/unsigned binds to uint, float wins
