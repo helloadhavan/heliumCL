@@ -1,4 +1,4 @@
-from scratch import *
+from helpers import *
 
 class OpenCL_compiler(ast.NodeVisitor):
     def __init__(self, text, indent=0, types=None, kernel=True, return_type=None):
