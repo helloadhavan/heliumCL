@@ -1,6 +1,3 @@
-from ast import AST
-from typing import Any
-
 from heluimcl.opencl_complier import OpenCL_compiler
 
 # dummy functions, opencl already has these functions
