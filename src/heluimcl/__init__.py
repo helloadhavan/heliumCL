@@ -7,6 +7,7 @@ __email__ = 'helloadhavan@gmail.com'
 
 from .opencl_complier import OpenCL_compiler, CompilerError, CLType, TYPES
 from .helpers import TYPE_PROMOTION, COMPARISON, __global, __local, const
+from .interface import kernel
 
 __all__ = [
     "OpenCL_compiler",
