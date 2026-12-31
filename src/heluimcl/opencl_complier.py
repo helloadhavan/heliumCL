@@ -183,3 +183,55 @@ class OpenCL_compiler(ast.NodeVisitor):
             )
 
         return f"{name}({arg})", CLType(int)
+
+    def visit_Compare(self, node: ast.Compare):
+        # Prevent chained comparisons like `0 < i < n` which C handles differently
+        if len(node.ops) != 1 or len(node.comparators) != 1:
+            raise CompilerError(
+                f"Chained comparisons are not supported @line {node.lineno}"
+            )
+
+        op = COMPARISON.get(type(node.ops[0]))
+        if op is None:
+            raise CompilerError(
+                f"Unsupported comparison operator @line {node.lineno}"
+            )
+
+        left, ltyp = self.visit(node.left)
+        right, rtyp = self.visit(node.comparators[0])
+
+        if ltyp.is_ptr or rtyp.is_ptr:
+            raise CompilerError(
+                f"Cannot compare pointers directly @line {node.lineno}"
+            )
+
+        return f"{left} {op} {right}", CLType(int)
+
+    def visit_If(self, node: ast.If):
+        cond, cond_type = self.visit(node.test)
+
+        if cond_type.is_ptr:
+            raise CompilerError(
+                f"Pointer cannot be used as condition @line {node.lineno}"
+            )
+
+        self.emit(f"if ({cond}) {{")
+        self.indent += 1
+        for stmt in node.body:
+            self.visit(stmt)
+
+        self.indent -= 1
+
+        if node.orelse:
+            if len(node.orelse) == 1 and isinstance(node.orelse[0], ast.If):
+                self.emit("else")
+                self.visit(node.orelse[0])
+                return
+            else:
+                self.emit("} else {")
+                self.indent += 1
+                for stmt in node.orelse:
+                    self.visit(stmt)
+                self.indent -= 1
+
+        self.emit("}")
