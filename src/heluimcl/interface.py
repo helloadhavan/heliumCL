@@ -6,7 +6,7 @@ from .opencl_complier import OpenCL_compiler
 from .helpers import CLType, TYPES, CompilerError
 
 
-def kernel(func):
+def kernel(func, complier=OpenCL_compiler):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         source = inspect.getsource(func)
@@ -30,6 +30,6 @@ def kernel(func):
 
             types[name] = typ
 
-        return OpenCL_compiler(clean, types=types).compile()
+        return complier(clean, types=types).compile()
 
     return wrapper
