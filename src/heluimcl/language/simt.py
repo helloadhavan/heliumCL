@@ -23,8 +23,9 @@ class SITMLanguage(OpenCL_compiler):
     also the main complier for this language, it is mostly same to opencl
     """
 
-    def __init__(self, text: str, indent: int = 0, types=None, return_type=None):
-        super().__init__(text, indent, types, return_type)
+    def __init__(self, text: str, indent: int = 0, types=None, kernel=True,
+                 return_type=None):
+        super().__init__(text, indent, types, kernel, return_type)
         self.functions = (
             "get_global_id",
             "get_local_id",
