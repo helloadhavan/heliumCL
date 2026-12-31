@@ -9,6 +9,7 @@ class OpenCL_compiler(ast.NodeVisitor):
         self.compiled = ""
         self.kernel = kernel
         self.return_type = return_type
+        self.functions = ()
 
     def emit(self, code):
         self.opencl_code.append("    " * self.indent + code)
@@ -171,7 +172,7 @@ class OpenCL_compiler(ast.NodeVisitor):
 
         name = node.func.id
 
-        if name not in ("get_global_id", "get_local_id", "get_group_id"):
+        if name not in self.functions:
             raise CompilerError(
                 f"Unknown function '{name}' @line {node.lineno}"
             )
