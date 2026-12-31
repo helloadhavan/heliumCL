@@ -2,8 +2,8 @@ import inspect
 import functools
 import textwrap
 
-from opencl_complier import OpenCL_compiler
-from helpers import CLType, TYPES, CompilerError
+from .opencl_complier import OpenCL_compiler
+from .helpers import CLType, TYPES, CompilerError
 
 
 def kernel(func):
