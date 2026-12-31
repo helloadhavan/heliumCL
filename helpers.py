@@ -19,6 +19,15 @@ TYPE_PROMOTION = {
     (float, int): float
 }
 
+COMPARISON = {
+    ast.Lt: "<",
+    ast.Gt: ">",
+    ast.Eq: "==",
+    ast.NotEq: "!=",
+    ast.LtE: "<=",
+    ast.GtE: ">=",
+}
+
 class CLType:
     def __init__(self, base_type, space="", is_ptr=False, is_const=False):
         self.base_type = base_type
