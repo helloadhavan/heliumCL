@@ -1,8 +1,9 @@
 from heluimcl.opencl_complier import OpenCL_compiler
+from heluimcl.helpers import CLType, TYPES, CompilerError
+from heluimcl.runtime import get_runtime
 
-# dummy functions, opencl already has these functions
-# the complier is smart enough to know that these functions are already implemented in opencl,
-# so we don't need to implement them again
+
+# OpenCL built-ins
 
 def get_global_id(n: int): pass
 def get_local_id(n: int): pass
@@ -18,14 +19,23 @@ def exp(x: float): pass
 
 
 class SITMLanguage(OpenCL_compiler):
-    """
-    SITM (Single Instruction Thread Multiple) language definition for heliumCL
-    also the main complier for this language, it is mostly same to opencl
-    """
 
-    def __init__(self, text: str, indent: int = 0, types=None, kernel=True,
-                 return_type=None):
-        super().__init__(text, indent, types, kernel, return_type)
+    def __init__(
+        self,
+        text: str,
+        indent: int = 0,
+        types=None,
+        kernel=True,
+        return_type=None,
+    ):
+        super().__init__(
+            text,
+            indent,
+            types,
+            kernel,
+            return_type,
+        )
+
         self.functions = (
             "get_global_id",
             "get_local_id",
@@ -33,6 +43,129 @@ class SITMLanguage(OpenCL_compiler):
             "get_global_size",
             "sin", "cos",
             "sqrt", "pow",
-            "log", "exp"
+            "log", "exp",
         )
 
+
+class STIMLang:
+
+    compiler = SITMLanguage
+
+    def __init__(
+        self,
+        arguments,
+        global_size,
+        local_size=None,
+        runtime=None,
+        debug=False,
+    ):
+        self.types = {}
+
+        self.global_size = self._normalize_size(global_size)
+
+        self.local_size = (
+            self._normalize_size(local_size)
+            if local_size is not None
+            else None
+        )
+
+        self.runtime = runtime
+        self.debug = debug
+
+        for name, typ in arguments.items():
+
+            if not isinstance(name, str) or not name.isidentifier():
+                raise CompilerError(
+                    f"Invalid kernel argument name: {name!r}"
+                )
+
+            if not isinstance(typ, CLType):
+                if typ not in TYPES:
+                    raise CompilerError(
+                        f"Unsupported type for '{name}': {typ}"
+                    )
+
+                typ = CLType(typ)
+
+            if typ.base_type not in TYPES:
+                raise CompilerError(
+                    f"Unsupported base type for '{name}'"
+                )
+
+            self.types[name] = typ
+
+    @staticmethod
+    def _normalize_size(size):
+        if isinstance(size, int):
+            size = (size,)
+
+        size = tuple(size)
+
+        if not 1 <= len(size) <= 3:
+            raise ValueError(
+                "Work size must have 1 to 3 dimensions"
+            )
+
+        if any(dim <= 0 for dim in size):
+            raise ValueError(
+                "Work dimensions must be positive"
+            )
+
+        return size
+
+    def launch(self, body, scope):
+
+        arguments = {}
+
+        for name in self.types:
+            if name not in scope:
+                raise NameError(
+                    f"Kernel argument '{name}' is undefined"
+                )
+
+            arguments[name] = scope[name]
+
+        params = ", ".join(self.types)
+
+        source = (
+            f"def helium_kernel({params}):\n"
+            + "\n".join(
+                "    " + line
+                for line in body.splitlines()
+            )
+        )
+
+        compiler = self.compiler(
+            source,
+            types=self.types,
+            kernel=True,
+        )
+
+        opencl_source = compiler.compile()
+
+        if self.debug:
+            print(opencl_source)
+
+        runtime = (
+            self.runtime
+            if self.runtime is not None
+            else get_runtime()
+        )
+
+        runtime.execute(
+            source=opencl_source,
+            kernel_name="helium_kernel",
+            types=self.types,
+            arguments=arguments,
+            global_size=self.global_size,
+            local_size=self.local_size,
+        )
+
+    def __enter__(self):
+        raise RuntimeError(
+            "STIMLang must be used inside an "
+            "@runtime decorated function"
+        )
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
