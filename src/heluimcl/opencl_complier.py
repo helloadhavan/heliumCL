@@ -165,6 +165,7 @@ class OpenCL_compiler(ast.NodeVisitor):
         return f"{array}[{index}]", CLType(typ.base_type, is_const=typ.is_const)
 
     def visit_Call(self, node):
+
         if not isinstance(node.func, ast.Name):
             raise CompilerError(
                 f"Unsupported function call @line {node.lineno}"
@@ -177,19 +178,49 @@ class OpenCL_compiler(ast.NodeVisitor):
                 f"Unknown function '{name}' @line {node.lineno}"
             )
 
-        if len(node.args) != 1 or node.keywords:
+        expected_types, return_type = self.functions[name]
+
+        if len(node.args) != len(expected_types) or node.keywords:
             raise CompilerError(
-                f"'{name}' expects one argument @line {node.lineno}"
+                f"'{name}' expects {len(expected_types)} arguments "
+                f"@line {node.lineno}"
             )
 
-        arg, typ = self.visit(node.args[0])
+        arguments = []
 
-        if not is_integer_type(typ.base_type) or typ.is_ptr:
-            raise CompilerError(
-                f"Expected integer argument @line {node.lineno}"
-            )
+        for arg, expected in zip(node.args, expected_types):
 
-        return f"{name}({arg})", CLType(int)
+            value, typ = self.visit(arg)
+
+            if typ.is_ptr:
+                raise CompilerError(
+                    f"Unexpected pointer in '{name}' "
+                    f"@line {node.lineno}"
+                )
+
+            if expected is int:
+                if not is_integer_type(typ.base_type):
+                    raise CompilerError(
+                        f"'{name}' expects an integer "
+                        f"@line {node.lineno}"
+                    )
+
+            elif expected is float:
+                if is_integer_type(typ.base_type):
+                    value = f"(float)({value})"
+
+                elif not is_float_type(typ.base_type):
+                    raise CompilerError(
+                        f"'{name}' expects a float "
+                        f"@line {node.lineno}"
+                    )
+
+            arguments.append(value)
+
+        return (
+            f"{name}({', '.join(arguments)})",
+            CLType(return_type),
+        )
 
     def visit_Compare(self, node: ast.Compare):
         # Prevent chained comparisons like `0 < i < n` which C handles differently
