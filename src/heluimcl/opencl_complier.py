@@ -262,7 +262,7 @@ class OpenCL_compiler(ast.NodeVisitor):
 
         if node.orelse:
             if len(node.orelse) == 1 and isinstance(node.orelse[0], ast.If):
-                self.emit("else")
+                self.emit("} else")
                 self.visit(node.orelse[0])
                 return
             else:
