@@ -36,15 +36,20 @@ class SITMLanguage(OpenCL_compiler):
             return_type,
         )
 
-        self.functions = (
-            "get_global_id",
-            "get_local_id",
-            "get_group_id",
-            "get_global_size",
-            "sin", "cos",
-            "sqrt", "pow",
-            "log", "exp",
-        )
+        self.functions = {
+            "get_global_id": ((int,), int),
+            "get_local_id": ((int,), int),
+            "get_group_id": ((int,), int),
+            "get_global_size": ((int,), int),
+
+            "sin": ((float,), float),
+            "cos": ((float,), float),
+            "sqrt": ((float,), float),
+            "log": ((float,), float),
+            "exp": ((float,), float),
+
+            "pow": ((float, float), float),
+        }
 
 
 class STIMLang:
