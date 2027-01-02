@@ -1,0 +1,10 @@
+iniconfig==2.3.1
+numpy==2.6.0
+packaging==26.4
+platformdirs==4.16.0
+pluggy==1.7.0
+Pygments==2.21.1
+pyopencl==2026.1.5
+pytools==2026.1.1
+siphash24==1.9
+typing_extensions==4.16.0
