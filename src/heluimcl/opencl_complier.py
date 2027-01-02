@@ -1,3 +1,6 @@
+from ast import While
+from typing import Any
+
 from heluimcl.helpers import *
 
 class OpenCL_compiler(ast.NodeVisitor):
@@ -272,4 +275,19 @@ class OpenCL_compiler(ast.NodeVisitor):
                     self.visit(stmt)
                 self.indent -= 1
 
+        self.emit("}")
+
+    def visit_While(self, node: ast.While):
+        cond, cond_type = self.visit(node.test)
+
+        if cond_type.is_ptr:
+            raise CompilerError(
+                f"Pointer cannot be used as condition @line {node.lineno}"
+            )
+
+        self.emit(f"while ({cond}) {{")
+        self.indent += 1
+        for stmt in node.body:
+            self.visit(stmt)
+        self.indent -= 1
         self.emit("}")
